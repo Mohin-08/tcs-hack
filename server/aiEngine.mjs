@@ -974,3 +974,238 @@ export function answerCopilot(dataset, appState, rawQuestion) {
   };
 }
 
+// ---------------------------------------------------------------------------
+// INTER-REGIONAL STOCK REBALANCE ENGINE
+// ---------------------------------------------------------------------------
+
+const ZONE_DISTANCE_COST = {
+  "NE-METRO::SE-COAST": 3.2,
+  "NE-METRO::MW-HUB": 2.6,
+  "NE-METRO::SW-PLAINS": 4.4,
+  "NE-METRO::W-COAST": 5.4,
+  "NE-METRO::MTN-WEST": 4.6,
+  "MTN-WEST::W-COAST": 3.1,
+  "MTN-WEST::SW-PLAINS": 3.4,
+  "MTN-WEST::MW-HUB": 3.5,
+  "MTN-WEST::SE-COAST": 4.9,
+  "W-COAST::SW-PLAINS": 3.6,
+  "W-COAST::MW-HUB": 4.5,
+  "W-COAST::SE-COAST": 5.6,
+  "SE-COAST::SW-PLAINS": 3.3,
+  "SE-COAST::MW-HUB": 2.9,
+  "MW-HUB::SW-PLAINS": 2.8,
+};
+
+function freightPerUnit(a, b) {
+  return ZONE_DISTANCE_COST[`${a}::${b}`] ?? ZONE_DISTANCE_COST[`${b}::${a}`] ?? 3.8;
+}
+
+function classifyHealth(dos, effectiveLead) {
+  if (dos < Math.max(9.5, effectiveLead * 0.65)) return "critical_low";
+  if (dos < Math.max(16.0, effectiveLead * 1.0)) return "low_watch";
+  if (dos > 52.0) return "severe_excess";
+  if (dos > 36.0) return "overstock";
+  return "healthy";
+}
+
+export function applyInventoryTransfers(baseDataset, transfers = []) {
+  if (!transfers || !transfers.length) return baseDataset;
+  const deltaMap = new Map();
+  for (const t of transfers) {
+    const qty = Math.max(0, Math.round(Number(t.units) || 0));
+    if (!qty) continue;
+    const fk = `${t.sku}::${t.fromRegionId}`;
+    const tk = `${t.sku}::${t.toRegionId}`;
+    deltaMap.set(fk, (deltaMap.get(fk) || 0) - qty);
+    deltaMap.set(tk, (deltaMap.get(tk) || 0) + qty);
+  }
+  const newInventory = baseDataset.inventory.map((inv) => {
+    const delta = deltaMap.get(`${inv.sku}::${inv.regionId}`) || 0;
+    if (!delta) return inv;
+    const usableUnits = Math.max(0, inv.usableUnits + delta);
+    const onHandUnits = Math.max(inv.reservedUnits, inv.onHandUnits + delta);
+    const daysOfSupply = round(usableUnits / Math.max(0.3, inv.dailyVelocity), 1);
+    const stockHealth = classifyHealth(daysOfSupply, inv.effectiveLeadTime);
+    return {
+      ...inv,
+      onHandUnits,
+      usableUnits,
+      daysOfSupply,
+      stockHealth,
+      rebalancedDelta: delta,
+    };
+  });
+  return { ...baseDataset, inventory: newInventory };
+}
+
+export function computeRebalanceSuggestions(dataset) {
+  const idx = buildIndex(dataset);
+  const suggestions = [];
+
+  for (const p of dataset.products) {
+    const invRows = dataset.regions
+      .map((r) => ({ region: r, inv: idx.inventory.get(`${p.sku}::${r.id}`) }))
+      .filter((x) => x.inv);
+
+    const deficits = invRows
+      .filter((x) => x.inv.stockHealth === "critical_low" || x.inv.stockHealth === "low_watch")
+      .sort((a, b) => a.inv.daysOfSupply - b.inv.daysOfSupply);
+
+    const surpluses = invRows
+      .filter((x) => x.inv.daysOfSupply > 34)
+      .sort((a, b) => b.inv.daysOfSupply - a.inv.daysOfSupply);
+
+    if (!deficits.length || !surpluses.length) continue;
+
+    // Pair top deficit with highest viable donor (keeping donor >= 24d DoS)
+    for (const def of deficits) {
+      const targetDefDos = Math.max(19, Math.round(def.inv.effectiveLeadTime * 1.15));
+      const needed = Math.max(0, Math.round((targetDefDos - def.inv.daysOfSupply) * def.inv.dailyVelocity));
+      if (needed < 15) continue;
+
+      const donor = surpluses.find((s) => {
+        if (s.region.id === def.region.id) return false;
+        const spare = Math.round((s.inv.daysOfSupply - 24) * s.inv.dailyVelocity);
+        return spare >= 20;
+      });
+      if (!donor) continue;
+
+      const spareUnits = Math.round((donor.inv.daysOfSupply - 24) * donor.inv.dailyVelocity);
+      const transferUnits = Math.max(15, Math.min(needed, spareUnits, 420));
+      const unitFreight = freightPerUnit(donor.region.id, def.region.id);
+      const transferCost = round(transferUnits * unitFreight, 0);
+      const unitMargin = p.msrp - p.cost;
+      // Protected full-price gross margin from avoiding peak stockout (conservative 72% sell-through)
+      const marginProtected = round(transferUnits * unitMargin * 0.72, 0);
+      const carryingSaved = round(transferUnits * p.cost * 0.14, 0);
+      const netBenefit = round(marginProtected + carryingSaved - transferCost, 0);
+      if (netBenefit <= 0) continue;
+
+      const fromDosAfter = round((donor.inv.usableUnits - transferUnits) / Math.max(0.3, donor.inv.dailyVelocity), 1);
+      const toDosAfter = round((def.inv.usableUnits + transferUnits) / Math.max(0.3, def.inv.dailyVelocity), 1);
+
+      suggestions.push({
+        id: `REB-${p.sku}-${donor.region.id}-${def.region.id}`,
+        sku: p.sku,
+        productName: p.name,
+        category: p.category,
+        fromRegionId: donor.region.id,
+        fromRegionName: donor.region.name,
+        toRegionId: def.region.id,
+        toRegionName: def.region.name,
+        units: transferUnits,
+        fromDosBefore: def.inv.daysOfSupply ? donor.inv.daysOfSupply : 0,
+        fromDosAfter,
+        toDosBefore: def.inv.daysOfSupply,
+        toDosAfter,
+        toHealthBefore: def.inv.stockHealth,
+        toHealthAfter: classifyHealth(toDosAfter, def.inv.effectiveLeadTime),
+        unitFreight,
+        transferCost,
+        marginProtected,
+        carryingSaved,
+        netBenefit,
+        roi: round(netBenefit / Math.max(1, transferCost), 2),
+        imputedWarning: Boolean(donor.inv.imputed || def.inv.imputed),
+        rationale: `${donor.region.name} holds ${donor.inv.daysOfSupply}d DoS surplus while ${def.region.name} sits at ${def.inv.daysOfSupply}d DoS (${def.inv.stockHealth.replace("_", " ")}). Moving ${transferUnits}u restores destination cover to ${toDosAfter}d while keeping donor healthy at ${fromDosAfter}d.`,
+      });
+    }
+  }
+
+  suggestions.sort((a, b) => b.netBenefit - a.netBenefit);
+  return suggestions.slice(0, 10);
+}
+
+// ---------------------------------------------------------------------------
+// PORTFOLIO BUDGET & RISK KNAPSACK OPTIMIZER
+// ---------------------------------------------------------------------------
+
+export function optimizePortfolioBudget(dataset, opts = {}) {
+  const budget = clamp(Number(opts.budget ?? 32000), 2000, 150000);
+  const maxRiskPct = clamp(Number(opts.maxRiskPct ?? 25), 5, 60);
+  const objective = OBJECTIVE_WEIGHTS[opts.objective] ? opts.objective : "balanced";
+  const allowCaution = opts.allowCaution !== false;
+
+  const all = generateRecommendations(dataset, { objective });
+  const selected = [];
+  const skipped = [];
+  const usedKeys = new Set();
+  let remaining = budget;
+
+  // Rank eligible offers by objective-aware profit-per-dollar efficiency
+  const eligible = all
+    .map((r) => {
+      const efficiency =
+        objective === "clearance"
+          ? (r.metrics.excessUnitsCleared * 18 + Math.max(0, r.metrics.incrementalGrossProfit)) / Math.max(500, r.marketingSpend)
+          : objective === "loyalty"
+            ? (r.metrics.loyaltyLiftPct * 420 + Math.max(0, r.metrics.incrementalGrossProfit)) / Math.max(500, r.marketingSpend)
+            : r.metrics.incrementalGrossProfit / Math.max(500, r.marketingSpend);
+      return { rec: r, efficiency };
+    })
+    .sort((a, b) => b.efficiency - a.efficiency || b.rec.compositeScore - a.rec.compositeScore);
+
+  for (const { rec } of eligible) {
+    const cellKey = `${rec.sku}::${rec.regionId}`;
+    let skipReason = null;
+    if (rec.status === "blocked") skipReason = "Blocked by AI stock/margin guardrail";
+    else if (!allowCaution && rec.status === "caution") skipReason = "Excluded: Caution status (strict mode)";
+    else if (rec.metrics.stockoutProb > maxRiskPct) skipReason = `Exceeds ${maxRiskPct}% risk cap (${rec.metrics.stockoutProb}%)`;
+    else if (rec.metrics.incrementalGrossProfit <= 0) skipReason = "Non-positive incremental profit";
+    else if (usedKeys.has(cellKey)) skipReason = `Conflicts with higher-ROI offer on ${rec.sku} in ${rec.regionShort}`;
+    else if (rec.marketingSpend > remaining) skipReason = `Exceeds remaining budget (${Math.round(remaining).toLocaleString()} left)`;
+
+    if (skipReason) {
+      skipped.push({
+        id: rec.id,
+        title: rec.title,
+        regionName: rec.regionName,
+        status: rec.status,
+        marketingSpend: rec.marketingSpend,
+        incrementalGrossProfit: rec.metrics.incrementalGrossProfit,
+        stockoutProb: rec.metrics.stockoutProb,
+        skipReason,
+      });
+    } else {
+      usedKeys.add(cellKey);
+      remaining -= rec.marketingSpend;
+      selected.push(rec);
+    }
+  }
+
+  const sum = (arr, fn) => arr.reduce((a, x) => a + fn(x), 0);
+  const totalSpend = Math.round(sum(selected, (r) => r.marketingSpend));
+  const totalRevenue = Math.round(sum(selected, (r) => r.metrics.projectedRevenue));
+  const totalProfit = Math.round(sum(selected, (r) => r.metrics.incrementalGrossProfit));
+  const totalCleared = Math.round(sum(selected, (r) => r.metrics.excessUnitsCleared));
+  const totalCarryingSaved = Math.round(sum(selected, (r) => r.metrics.carryingCostSaved));
+  const avgRisk = selected.length ? Math.round(sum(selected, (r) => r.metrics.stockoutProb) / selected.length) : 0;
+  const blendedRoi = totalSpend > 0 ? round(totalProfit / totalSpend, 2) : 0;
+
+  // Baseline comparison: what if someone blindly ran ALL 28 offers without AlignIQ filtering?
+  const naiveSpend = Math.round(sum(all, (r) => r.marketingSpend));
+  const naiveProfit = Math.round(sum(all, (r) => r.metrics.incrementalGrossProfit));
+
+  return {
+    constraints: { budget, maxRiskPct, objective, allowCaution },
+    metrics: {
+      selectedCount: selected.length,
+      skippedCount: skipped.length,
+      totalSpend,
+      remainingBudget: Math.round(remaining),
+      utilizationPct: round((totalSpend / budget) * 100, 1),
+      totalRevenue,
+      totalProfit,
+      totalCleared,
+      totalCarryingSaved,
+      avgRisk,
+      blendedRoi,
+      naiveSpend,
+      naiveProfit,
+      profitGainVsNaive: totalProfit - naiveProfit,
+    },
+    selected,
+    skipped,
+  };
+}
+

@@ -61,19 +61,21 @@ flowchart TD
         A2["Multi-Objective Scorer (5 factors + Mktg/Merch/Ops readiness + status gates)"]
         A3["11-Strategy Grid-Search Optimizer (finds AI-Optimal alternative)"]
         A4["Case-Based Retrieval (top 2 similar past campaigns) + Risk & Mitigation Rules"]
-        A5["Copilot Router (POST /api/copilot: entity + intent-routed grounded Q&A)"]
-        A6["index.mjs (Express 5 REST API + CSV export + serves built React SPA)"]
+        A5["Stock Rebalance Optimizer + Portfolio Budget Knapsack Optimizer"]
+        A6["Copilot Router (POST /api/copilot: entity + intent-routed grounded Q&A)"]
+        A7["index.mjs (Express 5 REST API + logger.mjs JSONL Telemetry + CSV export)"]
     end
 
-    subgraph L5["5. Interactive Decision Workspace (7 React Views + 2 Drawers)"]
-        V1["Alignment Hub (KPIs, Risk-Profit Frontier, Team Rings, Hold-Price Alerts)"]
+    subgraph L5["5. Interactive Decision Workspace (8 React Views + 3 Drawers/Modals)"]
+        V1["Alignment Hub (KPIs, Frontier, Budget Optimizer, Print Report)"]
         V2["Recommendations Studio (28 scored cards + Explainability Drawer)"]
         V3["What-If Simulator (sliders, Baseline vs Proposed vs Optimal, Stock & P&L charts)"]
-        V4["Merch & Inventory (Quadrant Scatter, 24x6 DoS Heatmap, Affinity Bundles)"]
+        V4["Merch & Inventory (Rebalance Transfers, Quadrant, 24x6 Heatmap, Bundles)"]
         V5["Audience & Regions (RFM Segments, Regional Skew, 18 Historical Campaigns)"]
         V6["Approvals & Calendar (Queue, Gantt Timeline, Comments, CSV Export)"]
         V7["Data Pipeline Hub (Stage Lineage, Imputation Audit, PII Proof, Re-run Button)"]
-        V8["Ask Planner Copilot Drawer (accessible from top bar on any view)"]
+        V8["Activity Logs (Live 4s JSONL stream, latency, payload inspector, CSV)"]
+        V9["Ask Planner Copilot Drawer (accessible from top bar on any view)"]
     end
 
     subgraph L6["6. Cross-Functional Governance & Persistence (server/store.mjs + data/state.json)"]
@@ -88,18 +90,20 @@ flowchart TD
     end
 
     L1 --> L2 --> L3 --> L4
-    A6 <--> V1 & V2 & V3 & V4 & V5 & V6 & V7 & V8
+    A7 <--> V1 & V2 & V3 & V4 & V5 & V6 & V7 & V8 & V9
     V7 -- "POST /api/reprocess" --> L2
     V2 & V3 -- "Send to Workflow" --> G1
+    V1 -- "Budget Optimizer Slate" --> G1
+    V4 -- "Execute Transfer (POST /api/rebalance/apply)" --> A5
     V4 -- "Click Heatmap Cell or Bundle" --> V3
     V1 & V5 -- "Click Region / Alert" --> V2
-    V8 -- "Deep-link Action" --> V2 & V6 & V7
+    V9 -- "Deep-link Action" --> V2 & V6 & V7
     G1 --> G2 --> G5
     G5 --> G3
     G3 -- "Yes (Approve)" --> G4 --> G6
     G3 -- "No" --> G6
     G6 -- "No" --> G7 --> V3
-    G6 -- "Yes" --> G8 --> A6
+    G6 -- "Yes" --> G8 --> A7
 ```
 
 ### How to Read This Workflow in 30 Seconds
@@ -181,29 +185,33 @@ c:\tcs-bomma\
 │   ├── generate_and_preprocess.py   # Raw data generator + anonymize + impute + RFM + affinity
 │   └── dev.mjs                      # Launches Express API (3001) + Vite dev client (5173) together
 ├── server/
-│   ├── index.mjs                    # Express 5 REST API, CSV export, static dist/ server
-│   ├── aiEngine.mjs                 # Elasticity, simulation, scoring, optimizer, copilot
-│   └── store.mjs                    # Personas, 6 seeded campaigns, persisted workflow state
+│   ├── index.mjs                    # Express 5 REST API, rebalance/budget/log routes, static dist/
+│   ├── aiEngine.mjs                 # Elasticity, sim, scoring, optimizer, rebalance, copilot
+│   ├── store.mjs                    # Personas, seeded campaigns, transfers overlay & state.json
+│   └── logger.mjs                   # Structured JSONL telemetry & decision logger
 ├── data/
 │   ├── raw/                         # 8 raw CSV/JSONL source files (incl. PII & corrupt stock)
 │   ├── processed/                   # retail_dataset.json, preprocessing_audit.json, 3 clean CSVs
-│   └── state.json                   # Persisted campaign approvals, comments & audit trail
+│   ├── logs/activity.jsonl          # Runtime structured activity, audit & API telemetry logs
+│   └── state.json                   # Persisted campaign approvals, transfers & audit trail
 └── src/
-    ├── main.tsx & index.css         # React bootstrap & Tailwind v4 design tokens
+    ├── main.tsx & index.css         # React bootstrap, Tailwind v4 tokens & @media print styles
     ├── types.ts, utils.ts, api.ts   # Shared TypeScript interfaces, formatters & fetch client
-    ├── App.tsx                      # Dark-rail shell, role lens switcher, queue modal & routing
+    ├── App.tsx                      # Dark-rail shell, role lens switcher, modals & routing
     ├── components/
     │   ├── ui.tsx                   # StatusBadge, ScoreRing, TeamScoresStrip, KpiCard, headers
     │   ├── RecommendationDrawer.tsx # Deep explainability slide-over (scores, risks, history)
-    │   └── CopilotDrawer.tsx        # Grounded Q&A assistant drawer with deep links
+    │   ├── CopilotDrawer.tsx        # Grounded Q&A assistant drawer with deep links
+    │   └── BudgetOptimizerModal.tsx # Knapsack budget/risk optimizer & draft slate queuer
     └── views/
-        ├── OverviewView.tsx         # Alignment Hub + Profit vs Risk Frontier
+        ├── OverviewView.tsx         # Alignment Hub, Frontier, Optimize Budget & Print Report
         ├── RecommendationsView.tsx  # Filterable AI Recommendation Studio
         ├── SimulatorView.tsx        # Real-time What-If Simulator + Stock Burn + P&L Bridge
-        ├── MerchMatrixView.tsx      # Stockout/Overstock Quadrant + Heatmap + Affinity Bundles
+        ├── MerchMatrixView.tsx      # Rebalance Optimizer + Quadrant + Heatmap + Affinity
         ├── AudienceRegionsView.tsx  # RFM Segments, Regional Signals & 18 Past Campaigns
         ├── ApprovalsView.tsx        # Tri-team Sign-off Queue, Override Guardrail, Gantt & CSV
-        └── DataHubView.tsx          # Preprocessing Lineage, Imputation Audit & PII Proof
+        ├── DataHubView.tsx          # Preprocessing Lineage, Imputation Audit & PII Proof
+        └── LogsView.tsx             # Live Activity & Telemetry Logs, JSON inspector & CSV
 ```
 
 ---

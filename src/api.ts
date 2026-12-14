@@ -1,8 +1,12 @@
 import type {
+  AppliedTransfer,
   BootstrapData,
   Campaign,
   CopilotResponse,
+  LogEntry,
   Objective,
+  PortfolioOptimization,
+  RebalanceSuggestion,
   Recommendation,
   ReviewTeam,
   SimParams,
@@ -63,5 +67,55 @@ export const api = {
   deleteCampaign: (id: string) => req<{ ok: boolean }>(`/api/campaigns/${id}`, { method: "DELETE" }),
   copilot: (question: string) =>
     req<CopilotResponse>("/api/copilot", { method: "POST", body: JSON.stringify({ question }) }),
+  rebalanceSuggestions: () =>
+    req<{
+      suggestions: RebalanceSuggestion[];
+      appliedTransfers: AppliedTransfer[];
+      summary: { suggestionCount: number; totalUnits: number; totalNetBenefit: number; appliedCount: number };
+    }>("/api/rebalance/suggestions"),
+  applyRebalance: (payload: {
+    sku: string;
+    fromRegionId: string;
+    toRegionId: string;
+    units: number;
+    netBenefit?: number;
+    role: TeamRole;
+  }) =>
+    req<{ transfer: AppliedTransfer; suggestions: RebalanceSuggestion[]; appliedTransfers: AppliedTransfer[] }>(
+      "/api/rebalance/apply",
+      { method: "POST", body: JSON.stringify(payload) }
+    ),
+  resetRebalance: (role: TeamRole) =>
+    req<{ ok: boolean; revertedCount: number }>("/api/rebalance/reset", {
+      method: "POST",
+      body: JSON.stringify({ role }),
+    }),
+  optimizePortfolio: (payload: {
+    budget: number;
+    maxRiskPct: number;
+    objective: Objective;
+    allowCaution: boolean;
+  }) =>
+    req<PortfolioOptimization>("/api/portfolio/optimize", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+  logs: (params: Record<string, string>) => {
+    const qs = new URLSearchParams(params).toString();
+    return req<{
+      summary: {
+        total: number;
+        infoCount: number;
+        warnCount: number;
+        auditCount: number;
+        errorCount: number;
+        avgLatencyMs: number;
+        sources: string[];
+      };
+      logFile: string;
+      logs: LogEntry[];
+    }>(`/api/logs?${qs}`);
+  },
+  clearLogs: () => req<{ ok: boolean }>("/api/logs/clear", { method: "POST" }),
   resetState: () => req<{ ok: boolean }>("/api/reset-state", { method: "POST" }),
 }; 

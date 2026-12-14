@@ -8,7 +8,7 @@ A full-stack decision-support application for **Meridian Retail Group** that ali
    - Portfolio KPIs (Projected Revenue, Incremental Profit, Blended Margin, Stockout Risk, Excess Units Cleared, Tri-Team Readiness)
    - Interactive **Profit vs. Operational Risk Frontier** scatter chart
    - Priority conflict & opportunity alerts plus **Hold-Price Advisories** for scarce high-demand hero items
-   - Objective switcher (`Balanced`, `Margin Protection`, `Clear Excess`, `Loyalty Lift`, `Revenue Growth`)
+   - Objective switcher (`Balanced`, `Margin Protection`, `Clear Excess`, `Loyalty Lift`, `Revenue Growth`), **AI Portfolio Budget Optimizer**, and printable **Executive Report** (`window.print()`)
 
 2. **AI Recommendation Studio (`Recommendations`)**
    - Multi-facet filtering by region, customer segment, macro category, status (`Aligned`, `Caution`, `Blocked`), risk cap, objective, and search
@@ -20,6 +20,7 @@ A full-stack decision-support application for **Meridian Retail Group** that ali
    - Plots **Day-by-Day Stock Burn vs. Safety Buffer** and **Commercial P&L Profit Bridge**
 
 4. **Merch & Inventory Matrix (`Merch & Inventory`)**
+   - **AI Inter-Regional Stock Rebalance Optimizer** (matches surplus hubs to deficit regions, computes freight cost & net margin protected, executes persistent transfers live, and allows revert)
    - Stockout vs. Overstock positioning quadrant across all 144 SKU × Region cells
    - Interactive Days-of-Supply heatmap (flagging imputed inventory records)
    - Mined market-basket affinity rules for margin-preserving bundles
@@ -41,8 +42,18 @@ A full-stack decision-support application for **Meridian Retail Group** that ali
    - Missing/invalid/negative inventory imputation audit table with confidence scores and downstream cycle-count flags
    - One-click pipeline re-execution (`scripts/generate_and_preprocess.py`)
 
-8. **Ask Alignment Planner (AI Decision Assistant)**
+8. **Activity & Telemetry Logs (`Activity Logs`)**
+   - Structured newline-delimited JSON audit stream (`data/logs/activity.jsonl`) capturing HTTP latency, pipeline runs, simulations, stock rebalances, budget optimizations, approval decisions, guardrail HTTP `400` blocks, and Copilot queries
+   - Live 4-second polling toggle, level/source/search filters, expandable JSON payload inspector, CSV export, and log rotation
+
+9. **Ask Alignment Planner (AI Decision Assistant)**
    - Grounded Q&A drawer over live inventory, constraints, affinities, imputed flags, and pending approvals
+
+## Documentation
+
+- [PROJECT_UNDERSTANDING.md](PROJECT_UNDERSTANDING.md) — Complete master guide with one end-to-end Super Workflow & tech stack
+- [ARCHITECTURE_AND_ML.md](ARCHITECTURE_AND_ML.md) — AI/ML implementation details, REST API table & production ML roadmap
+- [HACKATHON_PRESENTATION.md](HACKATHON_PRESENTATION.md) — 12-slide deck blueprint, 90s demo script & judge Q&A sheet
 
 ## Quick Start
 

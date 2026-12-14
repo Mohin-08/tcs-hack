@@ -7,6 +7,7 @@ import {
   Users,
   CheckSquare,
   Database,
+  ScrollText,
   Menu,
   X,
   Compass,
@@ -25,6 +26,7 @@ import { fmtSignedCurrency } from "./utils";
 import { LoadingState, StatusBadge } from "./components/ui";
 import { RecommendationDrawer } from "./components/RecommendationDrawer";
 import { CopilotDrawer } from "./components/CopilotDrawer";
+import { BudgetOptimizerModal } from "./components/BudgetOptimizerModal";
 import { OverviewView } from "./views/OverviewView";
 import { RecommendationsView } from "./views/RecommendationsView";
 import { SimulatorView } from "./views/SimulatorView";
@@ -32,6 +34,7 @@ import { MerchMatrixView } from "./views/MerchMatrixView";
 import { AudienceRegionsView } from "./views/AudienceRegionsView";
 import { ApprovalsView } from "./views/ApprovalsView";
 import { DataHubView } from "./views/DataHubView";
+import { LogsView } from "./views/LogsView";
 
 const NAV_ITEMS: Array<{ id: ViewId; label: string; icon: React.ComponentType<{ className?: string }>; section: string }> = [
   { id: "overview", label: "Alignment Hub", icon: LayoutDashboard, section: "Plan" },
@@ -41,6 +44,7 @@ const NAV_ITEMS: Array<{ id: ViewId; label: string; icon: React.ComponentType<{ 
   { id: "audience", label: "Audience & Regions", icon: Users, section: "Analyze" },
   { id: "approvals", label: "Approvals & Calendar", icon: CheckSquare, section: "Govern" },
   { id: "data", label: "Data Pipeline Hub", icon: Database, section: "Govern" },
+  { id: "logs", label: "Activity Logs", icon: ScrollText, section: "Govern" },
 ];
 
 const DEFAULT_SIM: SimParams = {
@@ -64,6 +68,7 @@ export default function App() {
   const [activeRole, setActiveRole] = useState<TeamRole>("Executive");
   const [mobileMenu, setMobileMenu] = useState(false);
   const [copilotOpen, setCopilotOpen] = useState(false);
+  const [optimizerOpen, setOptimizerOpen] = useState(false);
 
   // Deep-link states
   const [recFilterRegion, setRecFilterRegion] = useState("ALL");
@@ -381,6 +386,7 @@ export default function App() {
               activeRole={activeRole}
               onObjectiveChange={setObjective}
               onOpenRecById={openRecById}
+              onOpenBudgetOptimizer={() => setOptimizerOpen(true)}
               onNavigate={handleNavigate}
             />
           )}
@@ -406,7 +412,12 @@ export default function App() {
           {view === "merch" && (
             <MerchMatrixView
               bootstrap={bootstrap}
+              activeRole={activeRole}
               onSimulateCustom={handleSimulateCustom}
+              onInventoryRebalanced={(msg) => {
+                showToast(msg);
+                setCampaignTick((t) => t + 1);
+              }}
             />
           )}
           {view === "audience" && <AudienceRegionsView onNavigate={handleNavigate} />}
@@ -423,6 +434,7 @@ export default function App() {
             />
           )}
           {view === "data" && <DataHubView />}
+          {view === "logs" && <LogsView />}
         </main>
       </div>
 
@@ -439,6 +451,20 @@ export default function App() {
         open={copilotOpen}
         onClose={() => setCopilotOpen(false)}
         onNavigate={handleNavigate}
+      />
+
+      {/* AI Portfolio Budget Optimizer Modal */}
+      <BudgetOptimizerModal
+        open={optimizerOpen}
+        objective={objective}
+        activeRole={activeRole}
+        onClose={() => setOptimizerOpen(false)}
+        onQueued={(count) => {
+          setCampaignTick((t) => t + 1);
+          refreshPendingCount();
+          setView("approvals");
+          showToast(`Queued ${count} optimal draft campaign(s) for review`);
+        }}
       />
 
       {/* Queue Campaign to Approval Modal */}

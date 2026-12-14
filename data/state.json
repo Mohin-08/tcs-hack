@@ -1,6 +1,6 @@
 {
   "version": "1.0.0",
-  "lastUpdated": "2026-12-14T01:38:57.256Z",
+  "lastUpdated": "2026-12-14T07:59:15.091Z",
   "nextCampaignSeq": 2048,
   "campaigns": [
     {
@@ -780,6 +780,7 @@
         }
       ]
     }
-  ]
-  
+  ],
+  "transfers": [],
+  "nextTransferSeq": 102
 }

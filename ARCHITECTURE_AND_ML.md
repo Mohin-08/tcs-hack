@@ -36,19 +36,20 @@ flowchart TD
 
     subgraph S4["Stage 4: Backend API & AI Decision Engine (server/)"]
         E1["aiEngine.mjs: Elasticity, Stock Burn Sim, P&L Bridge, Multi-Objective Scorer"]
-        E2["Grid-Search Optimizer (Best Promo Type / Discount / Channel)"]
+        E2["Grid-Search Optimizer + Budget Knapsack + Inter-Regional Stock Rebalance"]
         E3["Copilot Intent Router (Grounded Q&A)"]
-        E4["store.mjs + state.json: Cross-Functional Approvals & Audit Trail"]
+        E4["store.mjs + state.json: Approvals, Transfers & Audit Trail"]
+        E5["logger.mjs + activity.jsonl: Structured Telemetry & Audit Logs"]
     end
 
     subgraph S5["Stage 5: React + TypeScript Workspace (src/)"]
-        U1["Alignment Hub & Risk Frontier"]
+        U1["Alignment Hub, Budget Optimizer & Print Report"]
         U2["Recommendation Studio & Explain Drawer"]
         U3["Interactive What-If Simulator"]
-        U4["Merch Heatmap & Affinity Network"]
+        U4["Rebalance Optimizer, Merch Heatmap & Affinity"]
         U5["Audience, Regions & Promo History"]
         U6["Tri-Team Approvals, Timeline & CSV Export"]
-        U7["Data Pipeline Transparency Hub & Ask Planner"]
+        U7["Data Pipeline Hub, Activity Logs & Ask Planner"]
     end
 
     S1 --> S2 --> S3 --> S4 --> S5
@@ -130,7 +131,19 @@ All analytical logic lives in two files:
 7. **Explainable Risk Rules & Mitigations**
    - Generates structured risk cards tagged by owner (`Store Ops`, `Merchandising`, `Marketing`, `Data Quality`) with severity (`high`, `medium`, `low`) and concrete mitigations (e.g., cycle count before approval, lower discount, swap bundle companion, shift to digital-only channel).
 
-8. **Grounded Decision Assistant (`answerCopilot`)**
+8. **Inter-Regional Stock Rebalance Engine (`computeRebalanceSuggestions`, `applyInventoryTransfers`)**
+   - Scans every SKU across all 6 regions to pair surplus hubs (`>34d DoS`, keeping ≥`24d` at donor) with `critical_low`/`low_watch` destinations.
+   - Estimates zone-pair freight cost (`$2.60–$5.60/unit`), full-price margin protected, carrying cost saved, net transfer benefit, and ROI.
+   - Executed transfers persist as an auditable overlay in `data/state.json` (`transfers[]`) so the heatmap, simulator, and recommendation risks update live and remain cleanly reversible.
+
+9. **Portfolio Budget & Risk Knapsack Optimizer (`optimizePortfolioBudget`)**
+   - Ranks eligible non-blocked offers by objective-aware profit-per-dollar efficiency under user constraints (`budget`, `maxRiskPct`, `objective`, `allowCaution`).
+   - Prevents conflicting double-promotions on the same `(sku, regionId)` cell, records exact exclusion reasons for every skipped offer, and benchmarks total profit against a naive unaligned full-catalog push.
+
+10. **Structured Telemetry & Decision Logging (`server/logger.mjs` → `data/logs/activity.jsonl`)**
+    - Writes newline-delimited JSON entries (ring-buffered in memory up to `600` events) for every API call (with real `latencyMs` & HTTP status), pipeline run, simulation, stock transfer, budget optimization, workflow decision, HTTP `400` guardrail block, and Copilot query.
+
+11. **Grounded Decision Assistant (`answerCopilot`)**
    - Lightweight deterministic NLP **keyword + entity extraction router** (detects SKU, region, segment, and prioritized intents: `imputed/data/anonym` → `blocked/stockout/risk` → `bundle/affinity` → `approval/pending` → `excess/overstock` → `hold/margin/VIP` → general best offers).
    - Grounds every answer directly in live computed recommendations, audit records, affinity rules, and `state.json` campaigns, returning clickable deep-link actions.
 
@@ -172,7 +185,14 @@ All analytical logic lives in two files:
 | `POST /api/campaigns/:id/comments` | Append review discussion comment + audit entry |
 | `GET /api/campaigns/export` | Download current campaign portfolio as CSV |
 | `POST /api/copilot` | Grounded natural-language Q&A over live data & approvals |
-| `POST /api/reset-state` | Reset persisted `data/state.json` back to seed campaigns |
+| `GET /api/rebalance/suggestions` | Rank surplus→deficit regional transfers by net benefit & ROI |
+| `POST /api/rebalance/apply` | Execute & persist an inventory transfer overlay into `state.json` |
+| `POST /api/rebalance/reset` | Revert applied inventory transfers back to preprocessed baseline |
+| `POST /api/portfolio/optimize` | Knapsack-style campaign slate optimizer under budget & risk caps |
+| `GET /api/logs` | Query structured activity/telemetry logs (`level`, `source`, `search`, `limit`) |
+| `GET /api/logs/export` | Download structured activity logs as CSV |
+| `POST /api/logs/clear` | Rotate & clear `data/logs/activity.jsonl` (records audit event) |
+| `POST /api/reset-state` | Reset persisted `data/state.json` back to seed campaigns & baseline stock |
 
 ### Key Project Files
 

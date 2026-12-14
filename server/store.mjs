@@ -227,7 +227,9 @@ export function createInitialState(dataset) {
     version: "1.0.0",
     lastUpdated: new Date().toISOString(),
     nextCampaignSeq: 2047,
+    nextTransferSeq: 101,
     campaigns,
+    transfers: [],
   };
 }
 
@@ -235,7 +237,11 @@ export function loadState(dataset) {
   try {
     if (fs.existsSync(STATE_PATH)) {
       const parsed = JSON.parse(fs.readFileSync(STATE_PATH, "utf-8"));
-      if (Array.isArray(parsed.campaigns)) return parsed;
+      if (Array.isArray(parsed.campaigns)) {
+        if (!Array.isArray(parsed.transfers)) parsed.transfers = [];
+        if (!parsed.nextTransferSeq) parsed.nextTransferSeq = 101;
+        return parsed;
+      }
     }
   } catch {
     // Fallback to initial seed

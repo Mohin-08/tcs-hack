@@ -5,7 +5,8 @@ export type ViewId =
   | "merch"
   | "audience"
   | "approvals"
-  | "data";
+  | "data"
+  | "logs";
 
 export type TeamRole = "Executive" | "Marketing" | "Merchandising" | "Store Ops";
 export type ReviewTeam = "Marketing" | "Merchandising" | "Store Ops";
@@ -354,4 +355,94 @@ export interface CopilotResponse {
     action?: { view: ViewId; recId?: string; campaignId?: string; label: string };
   }>;
   followUps: string[];
+}
+
+export interface LogEntry {
+  id: string;
+  timestamp: string;
+  level: "info" | "warn" | "audit" | "error";
+  source: string;
+  actor: string;
+  summary: string;
+  method: string | null;
+  route: string | null;
+  statusCode: number | null;
+  latencyMs: number | null;
+  meta: Record<string, any> | null;
+}
+
+export interface RebalanceSuggestion {
+  id: string;
+  sku: string;
+  productName: string;
+  category: string;
+  fromRegionId: string;
+  fromRegionName: string;
+  toRegionId: string;
+  toRegionName: string;
+  units: number;
+  fromDosBefore: number;
+  fromDosAfter: number;
+  toDosBefore: number;
+  toDosAfter: number;
+  toHealthBefore: string;
+  toHealthAfter: string;
+  unitFreight: number;
+  transferCost: number;
+  marginProtected: number;
+  carryingSaved: number;
+  netBenefit: number;
+  roi: number;
+  imputedWarning: boolean;
+  rationale: string;
+}
+
+export interface AppliedTransfer {
+  id: string;
+  at: string;
+  actor: string;
+  sku: string;
+  productName: string;
+  fromRegionId: string;
+  fromRegionName: string;
+  toRegionId: string;
+  toRegionName: string;
+  units: number;
+  netBenefit: number;
+}
+
+export interface PortfolioOptimization {
+  constraints: {
+    budget: number;
+    maxRiskPct: number;
+    objective: Objective;
+    allowCaution: boolean;
+  };
+  metrics: {
+    selectedCount: number;
+    skippedCount: number;
+    totalSpend: number;
+    remainingBudget: number;
+    utilizationPct: number;
+    totalRevenue: number;
+    totalProfit: number;
+    totalCleared: number;
+    totalCarryingSaved: number;
+    avgRisk: number;
+    blendedRoi: number;
+    naiveSpend: number;
+    naiveProfit: number;
+    profitGainVsNaive: number;
+  };
+  selected: Recommendation[];
+  skipped: Array<{
+    id: string;
+    title: string;
+    regionName: string;
+    status: string;
+    marketingSpend: number;
+    incrementalGrossProfit: number;
+    stockoutProb: number;
+    skipReason: string;
+  }>;
 }

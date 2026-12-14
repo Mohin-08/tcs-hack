@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { Link2, SlidersHorizontal, Database, Layers } from "lucide-react";
+import { Link2, SlidersHorizontal, Database, Layers, ArrowRightLeft, RotateCcw, CheckCircle2 } from "lucide-react";
 import {
   ResponsiveContainer,
   ScatterChart,
@@ -13,28 +13,67 @@ import {
   Cell,
 } from "recharts";
 import { api } from "../api";
-import type { BootstrapData, SimParams } from "../types";
-import { fmtCurrency, stockHealthMeta } from "../utils";
+import type { AppliedTransfer, BootstrapData, RebalanceSuggestion, SimParams, TeamRole } from "../types";
+import { fmtCurrency, fmtSignedCurrency, stockHealthMeta } from "../utils";
 import { LoadingState, SectionHeader } from "../components/ui";
 
 interface Props {
   bootstrap: BootstrapData;
+  activeRole: TeamRole;
   onSimulateCustom: (params: Partial<SimParams>) => void;
+  onInventoryRebalanced?: (msg: string) => void;
 }
 
-export function MerchMatrixView({ bootstrap, onSimulateCustom }: Props) {
+export function MerchMatrixView({ bootstrap, activeRole, onSimulateCustom, onInventoryRebalanced }: Props) {
   const [category, setCategory] = useState("ALL");
   const [data, setData] = useState<any>(null);
+  const [rebalance, setRebalance] = useState<{
+    suggestions: RebalanceSuggestion[];
+    appliedTransfers: AppliedTransfer[];
+    summary: { suggestionCount: number; totalUnits: number; totalNetBenefit: number; appliedCount: number };
+  } | null>(null);
+  const [busyId, setBusyId] = useState<string | null>(null);
+
+  async function loadAll(cat: string) {
+    const [mat, reb] = await Promise.all([api.catalogMatrix(cat), api.rebalanceSuggestions()]);
+    setData(mat);
+    setRebalance(reb);
+  }
 
   useEffect(() => {
-    let active = true;
-    api.catalogMatrix(category).then((d) => {
-      if (active) setData(d);
-    });
-    return () => {
-      active = false;
-    };
+    loadAll(category).catch(() => {});
   }, [category]);
+
+  async function executeTransfer(s: RebalanceSuggestion) {
+    setBusyId(s.id);
+    try {
+      await api.applyRebalance({
+        sku: s.sku,
+        fromRegionId: s.fromRegionId,
+        toRegionId: s.toRegionId,
+        units: s.units,
+        netBenefit: s.netBenefit,
+        role: activeRole,
+      });
+      await loadAll(category);
+      onInventoryRebalanced?.(
+        `Transferred ${s.units}u ${s.productName} (${s.fromRegionName} → ${s.toRegionName})`
+      );
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  async function revertTransfers() {
+    setBusyId("RESET");
+    try {
+      await api.resetRebalance(activeRole);
+      await loadAll(category);
+      onInventoryRebalanced?.("Reverted stock transfers to preprocessed baseline");
+    } finally {
+      setBusyId(null);
+    }
+  }
 
   if (!data) return <LoadingState message="Loading product catalog, stock heatmap & affinity pairs…" />;
 
@@ -63,6 +102,85 @@ export function MerchMatrixView({ bootstrap, onSimulateCustom }: Props) {
           ))}
         </div>
       </div>
+
+      {/* AI Inter-Regional Stock Rebalance Optimizer */}
+      {rebalance && (rebalance.suggestions.length > 0 || rebalance.appliedTransfers.length > 0) && (
+        <section className="card-surface p-5 border-teal-200 bg-gradient-to-br from-teal-50/40 via-white to-white">
+          <SectionHeader
+            title="AI Inter-Regional Stock Rebalance Optimizer"
+            subtitle="Eliminates simultaneous stockouts & overstock by transferring surplus units from warm/slow hubs to constrained peak regions."
+            right={
+              <div className="flex items-center gap-2">
+                {rebalance.summary.suggestionCount > 0 && (
+                  <span className="rounded-full bg-teal-50 border border-teal-200 px-2.5 py-1 text-[11px] font-bold text-teal-800 tabular-nums">
+                    +{fmtCurrency(rebalance.summary.totalNetBenefit, true)} net benefit available
+                  </span>
+                )}
+                {rebalance.appliedTransfers.length > 0 && (
+                  <button
+                    disabled={busyId === "RESET"}
+                    onClick={revertTransfers}
+                    className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-50"
+                  >
+                    <RotateCcw className="h-3 w-3" /> Revert ({rebalance.appliedTransfers.length})
+                  </button>
+                )}
+              </div>
+            }
+          />
+          {rebalance.suggestions.length > 0 && (
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
+              {rebalance.suggestions.slice(0, 6).map((s) => (
+                <div
+                  key={s.id}
+                  className="rounded-xl border border-slate-200 bg-white p-3.5 flex flex-col justify-between gap-2.5 hover:border-teal-300 transition-colors"
+                >
+                  <div>
+                    <div className="flex items-center justify-between gap-2 mb-1">
+                      <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-teal-700 bg-teal-50 border border-teal-200 px-2 py-0.5 rounded-full">
+                        <ArrowRightLeft className="h-3 w-3" /> Move {s.units}u
+                      </span>
+                      <span className="tabular-nums text-xs font-bold text-emerald-700">
+                        {fmtSignedCurrency(s.netBenefit, true)} · {s.roi}× ROI
+                      </span>
+                    </div>
+                    <div className="text-xs font-bold text-slate-900">
+                      {s.productName} <span className="font-mono text-[10px] text-slate-400 font-normal">({s.sku})</span>
+                    </div>
+                    <div className="text-[11px] text-slate-600 mt-1 tabular-nums">
+                      <strong>{s.fromRegionName}</strong> ({s.fromDosBefore}d → {s.fromDosAfter}d) →{" "}
+                      <strong className="text-teal-800">{s.toRegionName}</strong> ({s.toDosBefore}d →{" "}
+                      <strong className="text-emerald-700">{s.toDosAfter}d</strong>) · Freight {fmtCurrency(s.transferCost)}
+                    </div>
+                  </div>
+                  <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-100">
+                    <span className="text-[10px] text-slate-500">
+                      {s.imputedWarning ? "⚠ Touches imputed row — verify before dispatch" : `Protects ${fmtCurrency(s.marginProtected, true)} margin`}
+                    </span>
+                    <button
+                      disabled={busyId === s.id}
+                      onClick={() => executeTransfer(s)}
+                      className="inline-flex items-center gap-1 rounded-lg bg-teal-700 px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-teal-800 disabled:opacity-50 shrink-0"
+                    >
+                      <ArrowRightLeft className="h-3 w-3" />
+                      {busyId === s.id ? "Applying…" : "Execute Transfer"}
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+          {rebalance.appliedTransfers.length > 0 && (
+            <div className="mt-3 pt-3 border-t border-slate-200/70 flex flex-wrap gap-2">
+              {rebalance.appliedTransfers.slice(0, 4).map((t) => (
+                <span key={t.id} className="inline-flex items-center gap-1 rounded-full bg-emerald-50 border border-emerald-200 px-2.5 py-1 text-[10px] font-semibold text-emerald-800">
+                  <CheckCircle2 className="h-3 w-3" /> {t.id}: {t.units}u {t.sku} ({t.fromRegionId} → {t.toRegionId})
+                </span>
+              ))}
+            </div>
+          )}
+        </section>
+      )}
 
       {/* Quadrant Scatter */}
       <section className="card-surface p-5">

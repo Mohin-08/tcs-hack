@@ -11,6 +11,8 @@ import {
   CheckCircle2,
   Database,
   DollarSign,
+  Printer,
+  Calculator,
 } from "lucide-react";
 import {
   ResponsiveContainer,
@@ -36,6 +38,7 @@ interface Props {
   activeRole: TeamRole;
   onObjectiveChange: (o: Objective) => void;
   onOpenRecById: (id: string) => void;
+  onOpenBudgetOptimizer: () => void;
   onNavigate: (view: ViewId, extra?: { regionId?: string; status?: string }) => void;
 }
 
@@ -52,6 +55,7 @@ export function OverviewView({
   activeRole,
   onObjectiveChange,
   onOpenRecById,
+  onOpenBudgetOptimizer,
   onNavigate,
 }: Props) {
   const [data, setData] = useState<any>(null);
@@ -92,21 +96,35 @@ export function OverviewView({
           <h1 className="text-xl font-bold text-slate-900 tracking-tight">Executive Alignment Hub</h1>
           <p className="text-xs text-slate-500 mt-0.5">{roleFocusHint[activeRole]}</p>
         </div>
-        <div className="inline-flex flex-wrap items-center gap-1 rounded-xl border border-slate-200 bg-white p-1 shadow-xs">
-          <span className="px-2 text-[11px] font-medium text-slate-400">Priority:</span>
-          {OBJECTIVES.map((o) => (
-            <button
-              key={o.id}
-              onClick={() => onObjectiveChange(o.id)}
-              className={`rounded-lg px-2.5 py-1 text-xs font-medium transition-all ${
-                objective === o.id
-                  ? "bg-teal-700 text-white shadow-xs"
-                  : "text-slate-600 hover:bg-slate-100"
-              }`}
-            >
-              {o.label}
-            </button>
-          ))}
+        <div className="flex flex-wrap items-center gap-2 no-print">
+          <button
+            onClick={onOpenBudgetOptimizer}
+            className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-teal-800 transition-colors shadow-xs"
+          >
+            <Calculator className="h-3.5 w-3.5" /> Optimize Budget
+          </button>
+          <button
+            onClick={() => window.print()}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition-colors"
+          >
+            <Printer className="h-3.5 w-3.5" /> Executive Report
+          </button>
+          <div className="inline-flex flex-wrap items-center gap-1 rounded-xl border border-slate-200 bg-white p-1 shadow-xs">
+            <span className="px-2 text-[11px] font-medium text-slate-400">Priority:</span>
+            {OBJECTIVES.map((o) => (
+              <button
+                key={o.id}
+                onClick={() => onObjectiveChange(o.id)}
+                className={`rounded-lg px-2.5 py-1 text-xs font-medium transition-all ${
+                  objective === o.id
+                    ? "bg-teal-700 text-white shadow-xs"
+                    : "text-slate-600 hover:bg-slate-100"
+                }`}
+              >
+                {o.label}
+              </button>
+            ))}
+          </div>
         </div>
       </div>
 

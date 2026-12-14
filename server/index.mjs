@@ -10,6 +10,9 @@ import {
   generateRecommendations,
   simulatePromotion,
   answerCopilot,
+  applyInventoryTransfers,
+  computeRebalanceSuggestions,
+  optimizePortfolioBudget,
 } from "./aiEngine.mjs";
 import {
   TEAM_PERSONAS,
@@ -18,18 +21,31 @@ import {
   createInitialState,
   computeCampaignStatusFromApprovals,
 } from "./store.mjs";
+import {
+  initLogger,
+  logEvent,
+  queryLogs,
+  logsToCsv,
+  clearLogs,
+} from "./logger.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, "..");
 const DATASET_PATH = path.join(ROOT, "data", "processed", "retail_dataset.json");
 const DIST_DIR = path.join(ROOT, "dist");
 
-function loadDataset() {
+function loadBaseDataset() {
   return JSON.parse(fs.readFileSync(DATASET_PATH, "utf-8"));
 }
 
-let dataset = loadDataset();
-let appState = loadState(dataset);
+let baseDataset = loadBaseDataset();
+let appState = loadState(baseDataset);
+let dataset = applyInventoryTransfers(baseDataset, appState.transfers);
+initLogger({ dataQualityScore: baseDataset.audit.dataQualityScore });
+
+function refreshLiveDataset() {
+  dataset = applyInventoryTransfers(baseDataset, appState.transfers);
+}
 
 const app = express();
 app.use(express.json({ limit: "2mb" }));
@@ -40,6 +56,31 @@ app.use((req, res, next) => {
   res.setHeader("Access-Control-Allow-Methods", "GET,POST,PATCH,DELETE,OPTIONS");
   res.setHeader("Access-Control-Allow-Headers", "Content-Type");
   if (req.method === "OPTIONS") return res.sendStatus(204);
+  next();
+});
+
+// Structured API telemetry middleware (skips polling /api/logs to avoid noise)
+app.use((req, res, next) => {
+  if (!req.path.startsWith("/api/") || req.path.startsWith("/api/logs")) {
+    return next();
+  }
+  const started = Date.now();
+  res.on("finish", () => {
+    const latencyMs = Date.now() - started;
+    if (req.path === "/api/health") return;
+    const status = res.statusCode;
+    logEvent({
+      level: status >= 500 ? "error" : status >= 400 ? "warn" : "info",
+      source: "api",
+      actor: "HTTP Client",
+      method: req.method,
+      route: req.originalUrl.split("?")[0],
+      statusCode: status,
+      latencyMs,
+      summary: `${req.method} ${req.originalUrl.split("?")[0]} → ${status} (${latencyMs}ms)`,
+      meta: req.query && Object.keys(req.query).length ? { query: req.query } : null,
+    });
+  });
   next();
 });
 
@@ -295,9 +336,116 @@ app.post("/api/recommendations/simulate", (req, res) => {
       );
     }
     res.json({ proposed: result, baseline: baselineNoPromo, optimal: optimalFull });
+    logEvent({
+      level: result.status === "blocked" ? "warn" : "info",
+      source: "simulator",
+      actor: "Planner",
+      summary: `Simulated ${result.sku} (${result.promoType} ${result.discountPct}%) in ${result.regionName} → ${result.status.toUpperCase()} (Profit ${result.metrics.incrementalGrossProfit >= 0 ? "+" : ""}$${result.metrics.incrementalGrossProfit}, Risk ${result.metrics.stockoutProb}%)`,
+      meta: { sku: result.sku, regionId: result.regionId, segmentId: result.segmentId, discountPct: result.discountPct, status: result.status, stockoutDay: result.metrics.stockoutDay },
+    });
   } catch (err) {
     res.status(400).json({ error: err instanceof Error ? err.message : "Simulation failed" });
   }
+});
+
+// ---------------------------------------------------------------------------
+// INTER-REGIONAL STOCK REBALANCE & PORTFOLIO BUDGET OPTIMIZER
+// ---------------------------------------------------------------------------
+
+app.get("/api/rebalance/suggestions", (_req, res) => {
+  const suggestions = computeRebalanceSuggestions(dataset);
+  const totalNetBenefit = suggestions.reduce((a, s) => a + s.netBenefit, 0);
+  const totalUnits = suggestions.reduce((a, s) => a + s.units, 0);
+  res.json({
+    suggestions,
+    appliedTransfers: appState.transfers || [],
+    summary: {
+      suggestionCount: suggestions.length,
+      totalUnits,
+      totalNetBenefit,
+      appliedCount: (appState.transfers || []).length,
+    },
+  });
+});
+
+app.post("/api/rebalance/apply", (req, res) => {
+  const { sku, fromRegionId, toRegionId, units, role = "Store Ops" } = req.body || {};
+  const qty = Math.round(Number(units) || 0);
+  if (!sku || !fromRegionId || !toRegionId || qty <= 0 || fromRegionId === toRegionId) {
+    return res.status(400).json({ error: "Provide valid sku, distinct fromRegionId/toRegionId, and positive units." });
+  }
+  const idx = buildIndex(dataset);
+  const srcInv = idx.inventory.get(`${sku}::${fromRegionId}`);
+  const dstInv = idx.inventory.get(`${sku}::${toRegionId}`);
+  const prod = idx.products.get(sku);
+  if (!srcInv || !dstInv || !prod) {
+    return res.status(404).json({ error: "SKU or region inventory record not found." });
+  }
+  if (qty > srcInv.usableUnits - 15) {
+    return res.status(400).json({ error: `Transfer exceeds safe donor stock (${Math.max(0, srcInv.usableUnits - 15)}u max available).` });
+  }
+
+  const now = new Date().toISOString();
+  const actorName = TEAM_PERSONAS[role]?.name || TEAM_PERSONAS["Store Ops"].name;
+  const transfer = {
+    id: `TRF-${appState.nextTransferSeq++}`,
+    at: now,
+    actor: `${actorName} (${role})`,
+    sku,
+    productName: prod.name,
+    fromRegionId,
+    fromRegionName: idx.regions.get(fromRegionId)?.name || fromRegionId,
+    toRegionId,
+    toRegionName: idx.regions.get(toRegionId)?.name || toRegionId,
+    units: qty,
+    netBenefit: Number(req.body?.netBenefit || 0),
+  };
+
+  appState.transfers = appState.transfers || [];
+  appState.transfers.unshift(transfer);
+  saveState(appState);
+  refreshLiveDataset();
+
+  logEvent({
+    level: "audit",
+    source: "rebalance",
+    actor: transfer.actor,
+    summary: `Executed stock transfer ${transfer.id}: ${qty}u ${prod.name} (${transfer.fromRegionName} → ${transfer.toRegionName})`,
+    meta: transfer,
+  });
+
+  res.status(201).json({
+    transfer,
+    suggestions: computeRebalanceSuggestions(dataset),
+    appliedTransfers: appState.transfers,
+  });
+});
+
+app.post("/api/rebalance/reset", (req, res) => {
+  const count = (appState.transfers || []).length;
+  appState.transfers = [];
+  saveState(appState);
+  refreshLiveDataset();
+  logEvent({
+    level: "audit",
+    source: "rebalance",
+    actor: req.body?.role ? `${TEAM_PERSONAS[req.body.role]?.name || "Operator"} (${req.body.role})` : "Operator",
+    summary: `Reverted ${count} inter-regional inventory transfer(s) to preprocessed baseline`,
+    meta: { revertedCount: count },
+  });
+  res.json({ ok: true, revertedCount: count });
+});
+
+app.post("/api/portfolio/optimize", (req, res) => {
+  const result = optimizePortfolioBudget(dataset, req.body || {});
+  logEvent({
+    level: "info",
+    source: "ai-engine",
+    actor: "Budget Optimizer",
+    summary: `Optimized slate for $${result.constraints.budget.toLocaleString()} budget (max risk ${result.constraints.maxRiskPct}%) → ${result.metrics.selectedCount} offers, +$${result.metrics.totalProfit.toLocaleString()} profit (${result.metrics.blendedRoi}x ROI)`,
+    meta: { constraints: result.constraints, selectedCount: result.metrics.selectedCount, totalProfit: result.metrics.totalProfit, totalSpend: result.metrics.totalSpend },
+  });
+  res.json(result);
 });
 
 // ---------------------------------------------------------------------------
@@ -440,9 +588,18 @@ app.post("/api/reprocess", (_req, res) => {
   const scriptPath = path.join(ROOT, "scripts", "generate_and_preprocess.py");
   execFile("python", [scriptPath], { cwd: ROOT }, (err, stdout, stderr) => {
     if (err) {
+      logEvent({ level: "error", source: "pipeline", actor: "System", summary: `Preprocessing pipeline failed: ${err.message}` });
       return res.status(500).json({ error: stderr || err.message });
     }
-    dataset = loadDataset();
+    baseDataset = loadBaseDataset();
+    refreshLiveDataset();
+    logEvent({
+      level: "audit",
+      source: "pipeline",
+      actor: "Operator",
+      summary: `Re-ran Python preprocessing pipeline — Data Quality ${dataset.audit.dataQualityScore}/100 (${dataset.audit.imputationAudit.length} imputed rows)`,
+      meta: { dataQualityScore: dataset.audit.dataQualityScore, imputedCount: dataset.audit.imputationAudit.length },
+    });
     res.json({
       ok: true,
       log: stdout.trim(),
@@ -539,6 +696,13 @@ app.post("/api/campaigns", (req, res) => {
 
     appState.campaigns.unshift(newCampaign);
     saveState(appState);
+    logEvent({
+      level: sim.status === "blocked" ? "warn" : "audit",
+      source: "workflow",
+      actor: `${owner} (${role})`,
+      summary: `Created campaign ${newCampaign.id} (${newCampaign.name}) as ${newCampaign.status} [AI: ${sim.status}]`,
+      meta: { campaignId: newCampaign.id, status: newCampaign.status, aiStatus: sim.status, profit: sim.metrics.incrementalGrossProfit },
+    });
     res.status(201).json({ campaign: newCampaign });
   } catch (err) {
     res.status(400).json({ error: err instanceof Error ? err.message : "Unable to create campaign" });
@@ -560,6 +724,13 @@ app.post("/api/campaigns/:id/review", (req, res) => {
   // Governance guardrail for high-risk offers
   const isHighRisk = c.aiStatus === "blocked" || c.metrics.stockoutProb >= 35;
   if (decision === "approved" && isHighRisk && (!String(note).trim() || !overrideConfirmed)) {
+    logEvent({
+      level: "warn",
+      source: "workflow",
+      actor: `${TEAM_PERSONAS[team].name} (${team})`,
+      summary: `Guardrail blocked unacknowledged approval on ${c.id} (AI: ${c.aiStatus}, Risk: ${c.metrics.stockoutProb}%)`,
+      meta: { campaignId: c.id, team, aiStatus: c.aiStatus, stockoutProb: c.metrics.stockoutProb },
+    });
     return res.status(400).json({
       error: "High-risk guardrail: please check the risk override confirmation and include a written rationale.",
       requiresOverride: true,
@@ -595,6 +766,13 @@ app.post("/api/campaigns/:id/review", (req, res) => {
   });
 
   saveState(appState);
+  logEvent({
+    level: overrideConfirmed || decision === "changes_requested" || decision === "rejected" ? "warn" : "audit",
+    source: "workflow",
+    actor: `${actor} (${team})`,
+    summary: `${team} reviewed ${c.id}: ${decision.replace("_", " ")}${overrideConfirmed ? " (override acknowledged)" : ""} → ${nextStatus}`,
+    meta: { campaignId: c.id, team, decision, overrideConfirmed, nextStatus },
+  });
   res.json({ campaign: c });
 });
 
@@ -631,6 +809,13 @@ app.patch("/api/campaigns/:id/status", (req, res) => {
   });
 
   saveState(appState);
+  logEvent({
+    level: overrideConfirmed || decision === "changes_requested" || decision === "rejected" ? "warn" : "audit",
+    source: "workflow",
+    actor: `${actor} (${team})`,
+    summary: `${team} reviewed ${c.id}: ${decision.replace("_", " ")}${overrideConfirmed ? " (override acknowledged)" : ""} → ${nextStatus}`,
+    meta: { campaignId: c.id, team, decision, overrideConfirmed, nextStatus },
+  });
   res.json({ campaign: c });
 });
 
@@ -647,6 +832,13 @@ app.post("/api/campaigns/:id/comments", (req, res) => {
   c.updatedAt = now;
   c.auditTrail.push({ at: now, actor: `${actor} (${role})`, action: `Added review comment` });
   saveState(appState);
+  logEvent({
+    level: overrideConfirmed || decision === "changes_requested" || decision === "rejected" ? "warn" : "audit",
+    source: "workflow",
+    actor: `${actor} (${team})`,
+    summary: `${team} reviewed ${c.id}: ${decision.replace("_", " ")}${overrideConfirmed ? " (override acknowledged)" : ""} → ${nextStatus}`,
+    meta: { campaignId: c.id, team, decision, overrideConfirmed, nextStatus },
+  });
   res.json({ campaign: c });
 });
 
@@ -683,9 +875,42 @@ app.get("/api/campaigns/export", (_req, res) => {
 });
 
 app.post("/api/reset-state", (_req, res) => {
-  appState = createInitialState(dataset);
+  appState = createInitialState(baseDataset);
   saveState(appState);
+  refreshLiveDataset();
+  logEvent({
+    level: "audit",
+    source: "workflow",
+    actor: "Operator",
+    summary: "Reset campaign approvals and inventory transfers back to initial demo seed",
+  });
   res.json({ ok: true, campaignCount: appState.campaigns.length });
+});
+
+// ---------------------------------------------------------------------------
+// STRUCTURED ACTIVITY & TELEMETRY LOGS
+// ---------------------------------------------------------------------------
+
+app.get("/api/logs", (req, res) => {
+  res.json(
+    queryLogs({
+      level: req.query.level ? String(req.query.level) : "ALL",
+      source: req.query.source ? String(req.query.source) : "ALL",
+      search: req.query.search ? String(req.query.search) : "",
+      limit: req.query.limit ? Number(req.query.limit) : 150,
+    })
+  );
+});
+
+app.get("/api/logs/export", (_req, res) => {
+  res.setHeader("Content-Type", "text/csv; charset=utf-8");
+  res.setHeader("Content-Disposition", 'attachment; filename="aligniq_activity_logs.csv"');
+  res.send(logsToCsv());
+});
+
+app.post("/api/logs/clear", (_req, res) => {
+  const entry = clearLogs();
+  res.json({ ok: true, entry });
 });
 
 // ---------------------------------------------------------------------------
@@ -696,6 +921,13 @@ app.post("/api/copilot", (req, res) => {
   const question = String(req.body?.question || "").trim();
   if (!question) return res.status(400).json({ error: "Please enter a question." });
   const response = answerCopilot(dataset, appState, question);
+  logEvent({
+    level: "info",
+    source: "copilot",
+    actor: "Planner",
+    summary: `Ask Planner query: "${question.slice(0, 80)}" → ${response.headline}`,
+    meta: { question, headline: response.headline },
+  });
   res.json(response);
 });
 
