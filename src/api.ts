@@ -64,4 +64,4 @@ export const api = {
   copilot: (question: string) =>
     req<CopilotResponse>("/api/copilot", { method: "POST", body: JSON.stringify({ question }) }),
   resetState: () => req<{ ok: boolean }>("/api/reset-state", { method: "POST" }),
-};
+}; 
