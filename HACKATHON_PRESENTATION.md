@@ -7,7 +7,7 @@
 
 ---
 
-## 0. 30-Second Elevator Pitch
+## 0. 30-Second Elevator Pitch 
 
 > "Retailers lose millions every season not because they lack promotions — but because they promote **blind**. Marketing runs 30% off to hit traffic targets, Merchandising fights margin erosion, and Store Ops gets hit with Day-4 stockouts on peak items while winter coats pile up in warm states.  
 > **AlignIQ** is an explainable AI-Driven Alignment Planner that connects customer behavior, inventory reality, margin floors, basket affinity, and regional demand in one workspace — telling teams **which offer to run, why it works, what could break, and blocking unsafe launches until Marketing, Merchandising, and Store Ops all sign off.**"
