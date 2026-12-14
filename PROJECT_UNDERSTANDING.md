@@ -1,7 +1,7 @@
 # AlignIQ — Complete Project Understanding Document
 
 **Project:** AlignIQ — AI-Driven Alignment Planner (Meridian Retail Group)  
-**Purpose:** Cross-functional retail decision-support platform that aligns **customer preferences**, **inventory feasibility**, **product margins**, **basket affinity**, **historical campaign outcomes**, and **regional demand** across **Marketing**, **Merchandising**, and **Store Operations**.
+**Purpose:** Cross-functional retail decision-support platform that aligns **customer preferences**, **inventory feasibility**, **product margins**, **basket affinity**, **historical campaign outcomes**, and **regional demand** across **Marketing**, **Merchandising**, and **Store Operations **.
 
 ---
 
