@@ -1,6 +1,6 @@
 # AlignIQ — AI-Driven Alignment Planner
 
-A full-stack decision-support application for **Meridian Retail Group** that aligns **customer preferences, inventory availability, product margins, basket affinity, historical campaign outcomes, and regional demand** across **Marketing, Merchandising, and Store Operations**.
+A full-stack decision-support application for **Meridian Retail Group** that aligns **customer preferences, inventory availability, product margins, basket affinity, historical campaign outcomes, and regional demand** across **Marketing, Merchandising, and Store Operations** .
 
 ## Key Capabilities
 
