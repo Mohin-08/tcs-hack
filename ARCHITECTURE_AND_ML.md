@@ -199,3 +199,6 @@ All analytical logic lives in two files:
 | Hard-coded 5 customer segments | Unsupervised behavioral clustering (K-Means / GMM on RFM + embeddings) | Transaction & clickstream warehouse |
 | Grid search over 11 fixed promo presets | Constrained Mixed-Integer / Bayesian optimization | `scipy.optimize` / `ortools` / `optuna` |
 | Intent-routed `answerCopilot` | Retrieval-Augmented Generation (RAG) with tool-calling over the live API | Internal LLM endpoint + structured function calling |
+
+
+
