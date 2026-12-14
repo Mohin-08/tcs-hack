@@ -3,8 +3,10 @@
 Synthetic Retail Data Generator & Preprocessing Pipeline
 for the AI-Driven Alignment Planner (Meridian Retail Group).
 
+
+
 Uses only Python standard library for zero-dependency execution.
-Generates raw realistic datasets in data/raw/, executes:
+Generates raw realistic datasets in data/raw/, executes:-
   1. PII Anonymization (salted SHA-256 pseudonymization + masking)
   2. Product Category Grouping (16 raw sub-categories -> 4 macro categories)
   3. Missing / Corrupted Inventory Imputation (with full audit log)
