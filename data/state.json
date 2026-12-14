@@ -1,0 +1,784 @@
+{
+  "version": "1.0.0",
+  "lastUpdated": "2026-12-14T01:38:57.256Z",
+  "nextCampaignSeq": 2048,
+  "campaigns": [
+    {
+      "id": "CMP-2041",
+      "recId": "REC-04",
+      "name": "Ceramic Mug + Burr Grinder Holiday Bundle",
+      "owner": "Maya Chen",
+      "ownerRole": "Marketing",
+      "status": "Scheduled",
+      "startDate": "2026-12-16",
+      "endDate": "2026-12-25",
+      "seasonLabel": "Holiday Peak",
+      "priority": "High",
+      "createdAt": "2026-12-08T10:15:00Z",
+      "updatedAt": "2026-12-12T16:40:00Z",
+      "params": {
+        "sku": "SKU-202",
+        "companionSku": "SKU-203",
+        "regionId": "MW-HUB",
+        "segmentId": "SEG-FAM",
+        "promoType": "Bundle",
+        "discountPct": 10,
+        "durationDays": 10,
+        "channel": "Omnichannel",
+        "marketingSpend": 3800,
+        "objective": "balanced",
+        "safetyStockDays": 7
+      },
+      "productName": "Ceramic Mug Trio Set",
+      "companionName": "Burr Coffee Grinder",
+      "category": "Home & Kitchen",
+      "regionName": "Midwest Hub",
+      "segmentName": "Household Planners",
+      "aiStatus": "blocked",
+      "compositeScore": 73,
+      "teamScores": {
+        "marketing": 75,
+        "merchandising": 93,
+        "storeOps": 50
+      },
+      "metrics": {
+        "baselineUnits": 468,
+        "projectedUnits": 828,
+        "lostUnits": 0,
+        "rawLiftPct": 82.4,
+        "effectiveLiftPct": 77,
+        "baselineRevenue": 19656,
+        "projectedRevenue": 104178,
+        "incrementalRevenue": 84522,
+        "baselineGrossProfit": 13806,
+        "projectedGrossProfit": 59326,
+        "incrementalGrossProfit": 40112,
+        "volumeLiftGrossProfit": 30840,
+        "discountErosion": 11575,
+        "cannibalizationCost": 1608,
+        "carryingCostSaved": 0,
+        "effectiveGrossMarginPct": 56.9,
+        "marginFloorPct": 35,
+        "unitMsrp": 139.75,
+        "effectiveUnitPrice": 125.78,
+        "stockoutProb": 69,
+        "stockoutDay": null,
+        "endingDaysOfSupply": 1.1,
+        "sellThroughPct": 94.3,
+        "loyaltyLiftPct": 9.5,
+        "roi": 10.56,
+        "excessUnitsCleared": 0
+      },
+      "risks": [
+        {
+          "severity": "medium",
+          "team": "Store Ops",
+          "title": "Safety buffer breached (1.1d DoS remaining)",
+          "detail": "Drops below the 7d safety threshold before replenishment arrives (7d lead time).",
+          "mitigation": "Cap promo redemptions or route fulfillment via Midwest Hub DC."
+        },
+        {
+          "severity": "medium",
+          "team": "Data Quality",
+          "title": "Inventory record imputed during preprocessing",
+          "detail": "Source feed had missing/invalid stock for SKU-202 in Midwest Hub; imputed using Regional Velocity × Category DoS (82% confidence).",
+          "mitigation": "Trigger regional cycle count before Store Ops gives final approval."
+        }
+      ],
+      "whyRecommended": [
+        "Inventory-feasible window: ends at 1.1d of supply with 69% estimated stockout probability.",
+        "Backed by 5.4× basket affinity (47 co-purchases, 68.1% confidence) with Burr Coffee Grinder, lifting AOV while preserving 56.9% blended margin.",
+        "Regional demand index (0.98×) and weather signal (“Steady winter; high home-entertaining spend”) align with this offer pacing."
+      ],
+      "imputedFlag": true,
+      "approvals": {
+        "Marketing": {
+          "decision": "approved",
+          "by": "Maya Chen",
+          "at": "2026-12-09T11:20:00Z",
+          "note": "Strong weekend household lift aligned with holiday gift messaging."
+        },
+        "Merchandising": {
+          "decision": "approved",
+          "by": "Priya Nair",
+          "at": "2026-12-10T15:05:00Z",
+          "note": "Clears surplus Mug Trio units while holding blended margin well above floor."
+        },
+        "Store Ops": {
+          "decision": "approved",
+          "by": "David Park",
+          "at": "2026-12-11T09:42:00Z",
+          "note": "Midwest Hub DC at 97% fill rate; end-cap signage kits confirmed."
+        }
+      },
+      "comments": [
+        {
+          "id": "c-1",
+          "author": "Priya Nair",
+          "role": "Merchandising",
+          "at": "2026-12-10T15:06:00Z",
+          "text": "Verified Mug Trio overstock — bundle strategy avoids standalone markdown on Espresso Maker."
+        }
+      ],
+      "auditTrail": [
+        {
+          "at": "2026-12-08T10:15:00Z",
+          "actor": "Maya Chen (Marketing)",
+          "action": "Created draft from AI Recommendation REC-04"
+        },
+        {
+          "at": "2026-12-09T11:20:00Z",
+          "actor": "Maya Chen (Marketing)",
+          "action": "Marketing approved campaign"
+        },
+        {
+          "at": "2026-12-10T15:05:00Z",
+          "actor": "Priya Nair (Merchandising)",
+          "action": "Merchandising approved campaign"
+        },
+        {
+          "at": "2026-12-11T09:42:00Z",
+          "actor": "David Park (Store Ops)",
+          "action": "Store Ops approved campaign"
+        },
+        {
+          "at": "2026-12-12T16:40:00Z",
+          "actor": "Elena Brooks (Executive)",
+          "action": "Status transitioned Approved → Scheduled (Dec 16–29)"
+        }
+      ]
+    },
+    {
+      "id": "CMP-2042",
+      "recId": "REC-06",
+      "name": "VIP Glow Serum 3× Points Event",
+      "owner": "Maya Chen",
+      "ownerRole": "Marketing",
+      "status": "Approved",
+      "startDate": "2026-12-18",
+      "endDate": "2026-12-27",
+      "seasonLabel": "Holiday Loyalty",
+      "priority": "Medium",
+      "createdAt": "2026-12-09T14:00:00Z",
+      "updatedAt": "2026-12-13T11:15:00Z",
+      "params": {
+        "sku": "SKU-301",
+        "companionSku": null,
+        "regionId": "W-COAST",
+        "segmentId": "SEG-VIP",
+        "promoType": "Loyalty Points",
+        "discountPct": 6,
+        "durationDays": 10,
+        "channel": "App + Email",
+        "marketingSpend": 3200,
+        "objective": "loyalty",
+        "safetyStockDays": 7
+      },
+      "productName": "Vitamin C Glow Serum",
+      "companionName": null,
+      "category": "Personal Care & Wellness",
+      "regionName": "West Coast",
+      "segmentName": "Loyalty Advocates",
+      "aiStatus": "recommended",
+      "compositeScore": 85,
+      "teamScores": {
+        "marketing": 74,
+        "merchandising": 83,
+        "storeOps": 83
+      },
+      "metrics": {
+        "baselineUnits": 771,
+        "projectedUnits": 1003,
+        "lostUnits": 0,
+        "rawLiftPct": 34,
+        "effectiveLiftPct": 30.1,
+        "baselineRevenue": 44718,
+        "projectedRevenue": 56147,
+        "incrementalRevenue": 11429,
+        "baselineGrossProfit": 33539,
+        "projectedGrossProfit": 41604,
+        "incrementalGrossProfit": 4002,
+        "volumeLiftGrossProfit": 10090,
+        "discountErosion": 2024,
+        "cannibalizationCost": 863,
+        "carryingCostSaved": 0,
+        "effectiveGrossMarginPct": 74.1,
+        "marginFloorPct": 42,
+        "unitMsrp": 58,
+        "effectiveUnitPrice": 55.98,
+        "stockoutProb": 4,
+        "stockoutDay": null,
+        "endingDaysOfSupply": 15.2,
+        "sellThroughPct": 46.2,
+        "loyaltyLiftPct": 20.1,
+        "roi": 1.25,
+        "excessUnitsCleared": 0
+      },
+      "risks": [
+        {
+          "severity": "low",
+          "team": "Store Ops",
+          "title": "No material operational blockers detected",
+          "detail": "Stock buffer (15.2d DoS), margin (74.1%), and staffing (84%) are aligned.",
+          "mitigation": "Proceed to cross-functional approval and monitor Day-3 sell-through velocity."
+        }
+      ],
+      "whyRecommended": [
+        "Inventory-feasible window: ends at 15.2d of supply with 4% estimated stockout probability.",
+        "Loyalty Advocates show low discount sensitivity (34%) and convert best on points multipliers, yielding +20.1% repeat-retention lift.",
+        "Regional demand index (1.15×) and weather signal (“Mild rain; elevated wellness & tech browse”) align with this offer pacing."
+      ],
+      "imputedFlag": false,
+      "approvals": {
+        "Marketing": {
+          "decision": "approved",
+          "by": "Maya Chen",
+          "at": "2026-12-10T09:00:00Z",
+          "note": "Highest historical ROI segment; push + email copy ready."
+        },
+        "Merchandising": {
+          "decision": "approved",
+          "by": "Priya Nair",
+          "at": "2026-12-11T13:30:00Z",
+          "note": "Minimal cash margin dilution; preserves clinical skincare positioning."
+        },
+        "Store Ops": {
+          "decision": "approved",
+          "by": "David Park",
+          "at": "2026-12-13T11:15:00Z",
+          "note": "Digital-only execution requires zero store floor labor."
+        }
+      },
+      "comments": [],
+      "auditTrail": [
+        {
+          "at": "2026-12-09T14:00:00Z",
+          "actor": "Maya Chen (Marketing)",
+          "action": "Created draft from AI Recommendation REC-06"
+        },
+        {
+          "at": "2026-12-10T09:00:00Z",
+          "actor": "Maya Chen (Marketing)",
+          "action": "Marketing approved campaign"
+        },
+        {
+          "at": "2026-12-11T13:30:00Z",
+          "actor": "Priya Nair (Merchandising)",
+          "action": "Merchandising approved campaign"
+        },
+        {
+          "at": "2026-12-13T11:15:00Z",
+          "actor": "David Park (Store Ops)",
+          "action": "Store Ops approved campaign — All teams aligned"
+        }
+      ]
+    },
+    {
+      "id": "CMP-2043",
+      "recId": "REC-01",
+      "name": "Warm-Coast Fleece Clearance (20% Off)",
+      "owner": "Priya Nair",
+      "ownerRole": "Merchandising",
+      "status": "In Review",
+      "startDate": "2026-12-20",
+      "endDate": "2027-01-02",
+      "seasonLabel": "Winter Overstock",
+      "priority": "High",
+      "createdAt": "2026-12-11T08:50:00Z",
+      "updatedAt": "2026-12-13T14:20:00Z",
+      "params": {
+        "sku": "SKU-102",
+        "companionSku": null,
+        "regionId": "SE-COAST",
+        "segmentId": "SEG-VAL",
+        "promoType": "Flash Clearance",
+        "discountPct": 20,
+        "durationDays": 14,
+        "channel": "Omnichannel",
+        "marketingSpend": 2100,
+        "objective": "clearance",
+        "safetyStockDays": 7
+      },
+      "productName": "Thermal Fleece Pullover",
+      "companionName": null,
+      "category": "Apparel & Outerwear",
+      "regionName": "Southeast Coast",
+      "segmentName": "Value Seekers",
+      "aiStatus": "caution",
+      "compositeScore": 83,
+      "teamScores": {
+        "marketing": 74,
+        "merchandising": 87,
+        "storeOps": 79
+      },
+      "metrics": {
+        "baselineUnits": 151,
+        "projectedUnits": 284,
+        "lostUnits": 0,
+        "rawLiftPct": 86,
+        "effectiveLiftPct": 88.1,
+        "baselineRevenue": 13306,
+        "projectedRevenue": 20021,
+        "incrementalRevenue": 6715,
+        "baselineGrossProfit": 8618,
+        "projectedGrossProfit": 11205,
+        "incrementalGrossProfit": 1439,
+        "volumeLiftGrossProfit": 7592,
+        "discountErosion": 5005,
+        "cannibalizationCost": 420,
+        "carryingCostSaved": 1372,
+        "effectiveGrossMarginPct": 56,
+        "marginFloorPct": 28,
+        "unitMsrp": 88,
+        "effectiveUnitPrice": 70.4,
+        "stockoutProb": 15,
+        "stockoutDay": null,
+        "endingDaysOfSupply": 28.1,
+        "sellThroughPct": 48.3,
+        "loyaltyLiftPct": 5.6,
+        "roi": 0.69,
+        "excessUnitsCleared": 201
+      },
+      "risks": [
+        {
+          "severity": "medium",
+          "team": "Data Quality",
+          "title": "Inventory record imputed during preprocessing",
+          "detail": "Source feed had missing/invalid stock for SKU-102 in Southeast Coast; imputed using Regional Velocity × Category DoS (82% confidence).",
+          "mitigation": "Trigger regional cycle count before Store Ops gives final approval."
+        }
+      ],
+      "whyRecommended": [
+        "Unlocks overstock clearance: 574 usable units (53.1d DoS) — clears ~201 excess units and saves ~$1,372 in carrying/markdown risk.",
+        "Segment-channel alignment: Value Seekers respond strongly to Flash Clearance via Omnichannel (elasticity -2.45).",
+        "Regional demand index (1.02×) and weather signal (“Warm winter; -24% heavy coat velocity”) align with this offer pacing."
+      ],
+      "imputedFlag": true,
+      "approvals": {
+        "Marketing": {
+          "decision": "approved",
+          "by": "Maya Chen",
+          "at": "2026-12-12T10:15:00Z",
+          "note": "Value Seekers audience sized and email creative approved."
+        },
+        "Merchandising": {
+          "decision": "approved",
+          "by": "Priya Nair",
+          "at": "2026-12-12T16:00:00Z",
+          "note": "Urgent seasonal clearance before Jan carryover markdowns."
+        },
+        "Store Ops": {
+          "decision": "pending",
+          "by": null,
+          "at": null,
+          "note": "Pending physical cycle count confirmation for imputed SE Coast stock record."
+        }
+      },
+      "comments": [
+        {
+          "id": "c-2",
+          "author": "David Park",
+          "role": "Store Ops",
+          "at": "2026-12-13T14:20:00Z",
+          "text": "Flagged by Data Quality pipeline: raw SE Coast inventory feed was 'N/A'. Requesting rapid shelf count across top 6 coastal stores before signing off."
+        }
+      ],
+      "auditTrail": [
+        {
+          "at": "2026-12-11T08:50:00Z",
+          "actor": "Priya Nair (Merchandising)",
+          "action": "Submitted AI Recommendation REC-01 for cross-team review"
+        },
+        {
+          "at": "2026-12-12T10:15:00Z",
+          "actor": "Maya Chen (Marketing)",
+          "action": "Marketing approved campaign"
+        },
+        {
+          "at": "2026-12-12T16:00:00Z",
+          "actor": "Priya Nair (Merchandising)",
+          "action": "Merchandising approved campaign"
+        }
+      ]
+    },
+    {
+      "id": "CMP-2044",
+      "recId": "REC-09",
+      "name": "GaN Travel Charger Mobile Flash Drop",
+      "owner": "Maya Chen",
+      "ownerRole": "Marketing",
+      "status": "In Review",
+      "startDate": "2026-12-22",
+      "endDate": "2026-12-28",
+      "seasonLabel": "Last-Minute Gifting",
+      "priority": "Medium",
+      "createdAt": "2026-12-12T09:10:00Z",
+      "updatedAt": "2026-12-13T17:05:00Z",
+      "params": {
+        "sku": "SKU-402",
+        "companionSku": null,
+        "regionId": "W-COAST",
+        "segmentId": "SEG-URB",
+        "promoType": "Web Flash",
+        "discountPct": 16,
+        "durationDays": 7,
+        "channel": "Web Flash",
+        "marketingSpend": 3600,
+        "objective": "growth",
+        "safetyStockDays": 7
+      },
+      "productName": "GaN 65W Travel Charger",
+      "companionName": null,
+      "category": "Electronics & Gear",
+      "regionName": "West Coast",
+      "segmentName": "Urban Trendsetters",
+      "aiStatus": "recommended",
+      "compositeScore": 81,
+      "teamScores": {
+        "marketing": 78,
+        "merchandising": 75,
+        "storeOps": 84
+      },
+      "metrics": {
+        "baselineUnits": 484,
+        "projectedUnits": 763,
+        "lostUnits": 0,
+        "rawLiftPct": 59.1,
+        "effectiveLiftPct": 57.6,
+        "baselineRevenue": 26158,
+        "projectedRevenue": 34624,
+        "incrementalRevenue": 8467,
+        "baselineGrossProfit": 17438,
+        "projectedGrossProfit": 20885,
+        "incrementalGrossProfit": 327,
+        "volumeLiftGrossProfit": 10041,
+        "discountErosion": 6595,
+        "cannibalizationCost": 681,
+        "carryingCostSaved": 1163,
+        "effectiveGrossMarginPct": 60.3,
+        "marginFloorPct": 35,
+        "unitMsrp": 54,
+        "effectiveUnitPrice": 45.36,
+        "stockoutProb": 4,
+        "stockoutDay": null,
+        "endingDaysOfSupply": 37,
+        "sellThroughPct": 23,
+        "loyaltyLiftPct": 6.5,
+        "roi": 0.09,
+        "excessUnitsCleared": 497
+      },
+      "risks": [
+        {
+          "severity": "low",
+          "team": "Store Ops",
+          "title": "No material operational blockers detected",
+          "detail": "Stock buffer (37d DoS), margin (60.3%), and staffing (84%) are aligned.",
+          "mitigation": "Proceed to cross-functional approval and monitor Day-3 sell-through velocity."
+        }
+      ],
+      "whyRecommended": [
+        "Unlocks overstock clearance: 3093 usable units (44.7d DoS) — clears ~497 excess units and saves ~$1,163 in carrying/markdown risk.",
+        "Segment-channel alignment: Urban Trendsetters respond strongly to Web Flash via Web Flash (elasticity -1.75).",
+        "Captures warm digital demand: West Coast shows 69.9% cart abandonment and 18/100 SKU browse intent."
+      ],
+      "imputedFlag": false,
+      "approvals": {
+        "Marketing": {
+          "decision": "approved",
+          "by": "Maya Chen",
+          "at": "2026-12-12T14:00:00Z",
+          "note": "Targets high West Coast cart abandonment right before travel week."
+        },
+        "Merchandising": {
+          "decision": "pending",
+          "by": null,
+          "at": null,
+          "note": ""
+        },
+        "Store Ops": {
+          "decision": "approved",
+          "by": "David Park",
+          "at": "2026-12-13T17:05:00Z",
+          "note": "Healthy regional stock + Web Flash avoids store congestion."
+        }
+      },
+      "comments": [],
+      "auditTrail": [
+        {
+          "at": "2026-12-12T09:10:00Z",
+          "actor": "Maya Chen (Marketing)",
+          "action": "Created & submitted for review"
+        },
+        {
+          "at": "2026-12-12T14:00:00Z",
+          "actor": "Maya Chen (Marketing)",
+          "action": "Marketing approved campaign"
+        },
+        {
+          "at": "2026-12-13T17:05:00Z",
+          "actor": "David Park (Store Ops)",
+          "action": "Store Ops approved campaign"
+        }
+      ]
+    },
+    {
+      "id": "CMP-2045",
+      "recId": "REC-28",
+      "name": "ANC Headphones West Coast Promo (Review)",
+      "owner": "Maya Chen",
+      "ownerRole": "Marketing",
+      "status": "Changes Requested",
+      "startDate": "2026-12-27",
+      "endDate": "2027-01-05",
+      "seasonLabel": "Post-Holiday Push",
+      "priority": "High",
+      "createdAt": "2026-12-10T11:30:00Z",
+      "updatedAt": "2026-12-13T09:50:00Z",
+      "params": {
+        "sku": "SKU-401",
+        "companionSku": null,
+        "regionId": "W-COAST",
+        "segmentId": "SEG-VAL",
+        "promoType": "Tiered % Off",
+        "discountPct": 24,
+        "durationDays": 10,
+        "channel": "Omnichannel",
+        "marketingSpend": 7200,
+        "objective": "growth",
+        "safetyStockDays": 7
+      },
+      "productName": "QuietPulse ANC Headphones",
+      "companionName": null,
+      "category": "Electronics & Gear",
+      "regionName": "West Coast",
+      "segmentName": "Value Seekers",
+      "aiStatus": "blocked",
+      "compositeScore": 45,
+      "teamScores": {
+        "marketing": 54,
+        "merchandising": 37,
+        "storeOps": 30
+      },
+      "metrics": {
+        "baselineUnits": 465,
+        "projectedUnits": 359,
+        "lostUnits": 526,
+        "rawLiftPct": 96.1,
+        "effectiveLiftPct": -22.8,
+        "baselineRevenue": 100161,
+        "projectedRevenue": 76122,
+        "incrementalRevenue": -24039,
+        "baselineGrossProfit": 43439,
+        "projectedGrossProfit": 19400,
+        "incrementalGrossProfit": -33972,
+        "volumeLiftGrossProfit": 0,
+        "discountErosion": 24039,
+        "cannibalizationCost": 2734,
+        "carryingCostSaved": 0,
+        "effectiveGrossMarginPct": 25.5,
+        "marginFloorPct": 25,
+        "unitMsrp": 279,
+        "effectiveUnitPrice": 212.04,
+        "stockoutProb": 99,
+        "stockoutDay": 5,
+        "endingDaysOfSupply": 0,
+        "sellThroughPct": 100,
+        "loyaltyLiftPct": 3.1,
+        "roi": -4.72,
+        "excessUnitsCleared": 0
+      },
+      "risks": [
+        {
+          "severity": "high",
+          "team": "Store Ops",
+          "title": "Projected stockout on Day 5",
+          "detail": "Fulfillment falls short by 526 units (59% unfulfilled demand) with 23.1d regional lead time.",
+          "mitigation": "Lower discount, shorten duration, switch to Hold Price / Loyalty Points, or reallocate stock from surplus region."
+        },
+        {
+          "severity": "high",
+          "team": "Merchandising",
+          "title": "Negative incremental profit (-$33,972)",
+          "detail": "Discount erosion ($24,039) and ad spend outweigh incremental volume lift.",
+          "mitigation": "Re-target high-elasticity segments, lower spend, or hold full price."
+        },
+        {
+          "severity": "medium",
+          "team": "Data Quality",
+          "title": "Inventory record imputed during preprocessing",
+          "detail": "Source feed had missing/invalid stock for SKU-401 in West Coast; imputed using Regional Velocity × Category DoS (82% confidence).",
+          "mitigation": "Trigger regional cycle count before Store Ops gives final approval."
+        },
+        {
+          "severity": "high",
+          "team": "Marketing",
+          "title": "Subsidizing full-price demand",
+          "detail": "Strong organic demand (7.7d DoS) suggests customers would buy without a 24% markdown.",
+          "mitigation": "Preserve margin with Hold Price editorial push or 2x Loyalty Points."
+        }
+      ],
+      "whyRecommended": [
+        "Inventory-feasible window: ends at 0d of supply with 99% estimated stockout probability.",
+        "Segment-channel alignment: Value Seekers respond strongly to Tiered % Off via Omnichannel (elasticity -2.45).",
+        "Captures warm digital demand: West Coast shows 69.9% cart abandonment and 18/100 SKU browse intent."
+      ],
+      "imputedFlag": true,
+      "approvals": {
+        "Marketing": {
+          "decision": "approved",
+          "by": "Maya Chen",
+          "at": "2026-12-10T15:20:00Z",
+          "note": "Competitor running 20% off; wanted to match traffic."
+        },
+        "Merchandising": {
+          "decision": "changes_requested",
+          "by": "Priya Nair",
+          "at": "2026-12-11T17:10:00Z",
+          "note": "24% cut pushes margin below 25% hardware floor. Recommend switching to GaN Charger bundle at 10–12%."
+        },
+        "Store Ops": {
+          "decision": "changes_requested",
+          "by": "David Park",
+          "at": "2026-12-13T09:50:00Z",
+          "note": "Imputed W. Coast feed + high stockout probability. Cannot sign off without discount reduction & count check."
+        }
+      },
+      "comments": [
+        {
+          "id": "c-3",
+          "author": "Priya Nair",
+          "role": "Merchandising",
+          "at": "2026-12-11T17:11:00Z",
+          "text": "Remember HIST-04 last Black Friday — 25% off ANC Headphones lost $18.9K and stocked out before Sunday."
+        }
+      ],
+      "auditTrail": [
+        {
+          "at": "2026-12-10T11:30:00Z",
+          "actor": "Maya Chen (Marketing)",
+          "action": "Submitted candidate despite AI blocked warning"
+        },
+        {
+          "at": "2026-12-11T17:10:00Z",
+          "actor": "Priya Nair (Merchandising)",
+          "action": "Requested changes: margin below floor"
+        },
+        {
+          "at": "2026-12-13T09:50:00Z",
+          "actor": "David Park (Store Ops)",
+          "action": "Requested changes: stockout & imputed stock risk"
+        }
+      ]
+    },
+    {
+      "id": "CMP-2046",
+      "recId": "REC-08",
+      "name": "Hydrate + Flask Active Bundle",
+      "owner": "Priya Nair",
+      "ownerRole": "Merchandising",
+      "status": "Draft",
+      "startDate": "2027-01-03",
+      "endDate": "2027-01-14",
+      "seasonLabel": "New Year Wellness",
+      "priority": "Medium",
+      "createdAt": "2026-12-13T15:00:00Z",
+      "updatedAt": "2026-12-13T15:00:00Z",
+      "params": {
+        "sku": "SKU-306",
+        "companionSku": "SKU-303",
+        "regionId": "SW-PLAINS",
+        "segmentId": "SEG-URB",
+        "promoType": "Bundle",
+        "discountPct": 14,
+        "durationDays": 12,
+        "channel": "Web Flash",
+        "marketingSpend": 3400,
+        "objective": "balanced",
+        "safetyStockDays": 7
+      },
+      "productName": "Insulated Steel Flask 32oz",
+      "companionName": "HydraFit Electrolyte Pack",
+      "category": "Personal Care & Wellness",
+      "regionName": "Southwest Plains",
+      "segmentName": "Urban Trendsetters",
+      "aiStatus": "caution",
+      "compositeScore": 78,
+      "teamScores": {
+        "marketing": 79,
+        "merchandising": 74,
+        "storeOps": 72
+      },
+      "metrics": {
+        "baselineUnits": 496,
+        "projectedUnits": 765,
+        "lostUnits": 0,
+        "rawLiftPct": 58.2,
+        "effectiveLiftPct": 54.3,
+        "baselineRevenue": 21806,
+        "projectedRevenue": 50180,
+        "incrementalRevenue": 28374,
+        "baselineGrossProfit": 14372,
+        "projectedGrossProfit": 31559,
+        "incrementalGrossProfit": 14451,
+        "volumeLiftGrossProfit": 13981,
+        "discountErosion": 8169,
+        "cannibalizationCost": 959,
+        "carryingCostSaved": 1624,
+        "effectiveGrossMarginPct": 62.9,
+        "marginFloorPct": 33,
+        "unitMsrp": 76.3,
+        "effectiveUnitPrice": 65.62,
+        "stockoutProb": 15,
+        "stockoutDay": null,
+        "endingDaysOfSupply": 39.3,
+        "sellThroughPct": 32,
+        "loyaltyLiftPct": 9.7,
+        "roi": 4.25,
+        "excessUnitsCleared": 492
+      },
+      "risks": [
+        {
+          "severity": "medium",
+          "team": "Data Quality",
+          "title": "Inventory record imputed during preprocessing",
+          "detail": "Source feed had missing/invalid stock for SKU-306 in Southwest Plains; imputed using Regional Velocity × Category DoS (82% confidence).",
+          "mitigation": "Trigger regional cycle count before Store Ops gives final approval."
+        }
+      ],
+      "whyRecommended": [
+        "Unlocks overstock clearance: 2281 usable units (55.2d DoS) — clears ~492 excess units and saves ~$1,624 in carrying/markdown risk.",
+        "Segment-channel alignment: Urban Trendsetters respond strongly to Bundle via Web Flash (elasticity -1.75).",
+        "Regional demand index (0.96×) and weather signal (“Low coat demand; surging outdoor fitness”) align with this offer pacing."
+      ],
+      "imputedFlag": true,
+      "approvals": {
+        "Marketing": {
+          "decision": "pending",
+          "by": null,
+          "at": null,
+          "note": ""
+        },
+        "Merchandising": {
+          "decision": "pending",
+          "by": null,
+          "at": null,
+          "note": ""
+        },
+        "Store Ops": {
+          "decision": "pending",
+          "by": null,
+          "at": null,
+          "note": ""
+        }
+      },
+      "comments": [],
+      "auditTrail": [
+        {
+          "at": "2026-12-13T15:00:00Z",
+          "actor": "Priya Nair (Merchandising)",
+          "action": "Saved draft for Q1 New Year Wellness wave"
+        }
+      ]
+    }
+  ]
+}
